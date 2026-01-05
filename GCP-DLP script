@@ -1,0 +1,43 @@
+pip install google-cloud-dlp
+Python
+from google.cloud import dlp_v2
+
+def deidentify_gcp(project_id, text):
+    client = dlp_v2.DlpServiceClient()
+    
+    # Define the type of information to look for (PHI focus)
+    info_types = [
+        {"name": "PERSON_NAME"},
+        {"name": "PHONE_NUMBER"},
+        {"name": "EMAIL_ADDRESS"},
+        {"name": "DATE_OF_BIRTH"},
+        {"name": "LOCATION"}
+    ]
+    
+    # Define how to transform the data (redaction)
+    inspect_config = {"info_types": info_types}
+    deidentify_config = {
+        "info_type_transformations": {
+            "transformations": [
+                {"primitive_transformation": {"replace_with_info_type_config": {}}}
+            ]
+        }
+    }
+    
+    item = {"value": text}
+    parent = f"projects/{project_id}/locations/global"
+
+    response = client.deidentify_content(
+        request={
+            "parent": parent,
+            "deidentify_config": deidentify_config,
+            "inspect_config": inspect_config,
+            "item": item,
+        }
+    )
+    
+    return response.item.value
+
+# Usage (Requires a valid GCP Project ID)
+# note = "Call Jane Smith at 555-0199 regarding her appointment."
+# print(deidentify_gcp("your-project-id", note))
